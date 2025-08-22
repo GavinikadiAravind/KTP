@@ -1,0 +1,110 @@
+KTP Socket Library Documentation
+
+1. Data Structures
+-----------------
+1.1 ktp_message
+- seq_num (uint8_t): Sequence number of the packet
+- timestamp (int): Time when packet was sent/received
+- len (int): Length of data in the packet
+- type (int): Type of message (0=data, 1=retransmission, 2=ACK)
+- data[MSG_SIZE]: Actual payload data
+
+1.2 sender_window
+- size_of_window (int): Current window size
+- base_seq_num (uint8_t): base sequence number
+- next_seq_num (uint8_t): Next sequence number to use
+- size_of_buffer (int): Number of packets in buffer
+- recv_window_size (int): Receiver's advertised window size
+- sender_window[SEND_BUF_SIZE]: Array of messages to send
+
+1.3 receiver_window
+- size_of_window (int): Current receiver window size
+- base_seq_num (uint8_t): base sequence number
+- exp_seq_num (uint8_t): Next expected sequence number
+- size_of_buffer (int): Number of received packets in buffer
+- receiver_window[SEND_BUF_SIZE]: Array of received messages
+
+1.4 ktp_socket
+- mutex (pthread_mutex_t): Lock for thread safety
+- udp_socket (int): Underlying UDP socket descriptor
+- src_addr (sockaddr_in): Source address information
+- dest_addr (sockaddr_in): Destination address information
+- pid (pid_t): Process ID owning the socket
+- swnd (sender_window): Sending window structure
+- rwnd (receiver_window): Receiving window structure
+- is_active (int): Socket state flag
+- is_binded (int): Binding state flag
+
+2. Functions (ksocket.c)
+-----------------------
+
+k_socket()
+- Creates new KTP socket
+- Initializes socket structures
+- Returns socket descriptor
+
+k_bind()
+- Binds socket to addresses
+- Sets up source and destination
+- Initializes binding state
+
+k_sendto()
+- Sends data through socket
+- Handles window management
+- Buffers data for transmission
+
+k_recvfrom()
+- Receives data from socket
+- Manages receive buffer
+- Handles data extraction
+
+k_close()
+- Closes KTP socket
+- Cleans up resources
+- Resets socket state
+
+3. Functions (initksocket.c)
+---------------------------
+
+garbage_collector()
+- Monitors socket status
+- Reinitializes dead sockets
+- Handles binding cleanup
+
+init_shared_memory()
+- Sets up shared memory
+- Initializes socket structures
+- Creates management threads
+
+receiver_thread()
+- Handles incoming packets
+- Manages receive windows
+- Processes acknowledgments
+
+sender_thread()
+- Manages packet transmission
+- Handles retransmissions
+
+send_packet()
+- Formats and sends packets
+- Handles retransmission marking
+- Manages packet timing
+
+for 
+-p=0, no packet is dropped,less retransmissions
+- as p increases time taken to transfer total file increases very rapidly
+- as p tend to 1 , it takes infinite time 
+
+how to run:
+-first run : make all
+-then run : ./user1
+-then run : ./user2 in another terminal
+-then press enter in user1 to start the data transfer
+- trans
+user1.c
+-it creates two sockets and binds them with different destination ports
+-two different sockets are associated with data transfers input1.txt to output1.txt , input2.txt to output2.txt
+
+user2.c
+- it also creates two sockets with two addresses which are same as destination addresses in user1
+- these two sockets receives data and transfers to two different files output1.txt and output2.txt
